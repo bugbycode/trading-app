@@ -210,7 +210,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 					break;
 				}
 			}
-			
+			/*
 			for(int index = list_15m.size() - 1; index > 0; index--) {
 				Klines current = list_15m.get(index);
 				
@@ -228,7 +228,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 				
 			}
-			
+			*/
 			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
