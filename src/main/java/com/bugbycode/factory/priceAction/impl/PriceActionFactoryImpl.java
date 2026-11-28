@@ -116,7 +116,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			Klines current = list.get(index);
 			if(ps == PositionSide.SHORT) {//low - high - low
 				if(third == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_first(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -131,7 +131,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 			} else if(ps == PositionSide.LONG) { // high - low - high
 				if(third == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_first(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -276,6 +276,14 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		} else {
 			return current.getDea() > 0;
 		}
+	}
+	
+	private boolean verifyHigh_first(Klines k) {
+		return k.getDea() > 0;
+	}
+	
+	private boolean verifyLow_first(Klines k) {
+		return k.getDea() < 0;
 	}
 	
 	private boolean verifyHigh(Klines k) {
