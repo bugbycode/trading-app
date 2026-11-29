@@ -15,7 +15,6 @@ import com.bugbycode.module.MarketSentiment;
 import com.bugbycode.module.QuotationMode;
 import com.bugbycode.module.SortType;
 import com.bugbycode.module.TradeStyle;
-import com.bugbycode.module.TradeTrend;
 import com.bugbycode.module.binance.AutoTrade;
 import com.bugbycode.module.binance.AutoTradeType;
 import com.bugbycode.module.price.OpenPrice;
@@ -57,21 +56,8 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	
 	private TradeStyle tradeStyle = TradeStyle.CONSERVATIVE;
 	
-	private final TradeTrend tradeTrend;
-	
 	public PriceActionFactoryImpl(List<Klines> list, List<Klines> list_15m) {
-		this.tradeTrend = TradeTrend.FOLLOW;
 		this.init(list, list, list_15m);
-	}
-	
-	public PriceActionFactoryImpl(List<Klines> list_trend, List<Klines> list, List<Klines> list_15m) {
-		this.tradeTrend = TradeTrend.FOLLOW;
-		this.init(list_trend, list, list_15m);
-	}
-	
-	public PriceActionFactoryImpl(List<Klines> list_trend, List<Klines> list, List<Klines> list_15m, TradeTrend tradeTrend) {
-		this.tradeTrend = tradeTrend == null ? TradeTrend.FOLLOW : tradeTrend;
-		this.init(list_trend, list, list_15m);
 	}
 	
 	private void init(List<Klines> list_trend_, List<Klines> list_, List<Klines> list_15m_) {
@@ -197,38 +183,24 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			
 			double openPriceValue = 0;
 			
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
+				
+				if(current.lte(end)) {
+					break;
+				}
+				
+				if((isLong() && current.getDea() < 0) || (isShort() && current.getDea() > 0)) {
+					break;
+				}
 				
 				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
-				}
 			}
-			/*
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
-				
-				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
-					double hitPrice = isLong() ? current.getBodyLowPriceDoubleValue() : current.getBodyHighPriceDoubleValue();
-					if(openPriceValue == 0 || 
-							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-						openPriceValue = hitPrice;
-						tradeStyle = TradeStyle.RADICAL;
-					}
-				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
-				}
-				
-			}
-			*/
+			
 			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
@@ -263,19 +235,11 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyLong(Klines current) {
-		if(this.tradeTrend == TradeTrend.FOLLOW) {
-			return current.getDea() > 0;
-		} else {
-			return current.getDea() < 0;
-		}
+		return current.getDea() > 0;
 	}
 	
 	private boolean verifyShort(Klines current) {
-		if(this.tradeTrend == TradeTrend.FOLLOW) {
-			return current.getDea() < 0;
-		} else {
-			return current.getDea() > 0;
-		}
+		return current.getDea() < 0;
 	}
 	
 	private boolean verifyHigh_first(Klines k) {

@@ -187,43 +187,29 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			
 			double openPriceValue = 0;
 			
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
+				
+				if(current.lte(end)) {
+					break;
+				}
+				
+				if(current.lt(fourth) && ((isLong() && current.getMacd() > 0) || (isShort() && current.getMacd() < 0))) {
+					break;
+				}
 				
 				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
-				}
 			}
-			/*
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
-				
-				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
-					double hitPrice = isLong() ? current.getBodyLowPriceDoubleValue() : current.getBodyHighPriceDoubleValue();
-					if(openPriceValue == 0 || 
-							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-						openPriceValue = hitPrice;
-						tradeStyle = TradeStyle.RADICAL;
-					}
-				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
-				}
-				
-			}
-			*/
+			
 			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
-				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
+				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB1);
 				
 				FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
 				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
