@@ -173,17 +173,6 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			this.fibAfterKlines = PriceUtil.subList(fibAfterKline, this.list_15m);
 		}
 		
-		for(int index = list.size() - 1; index > 0; index--) {
-			Klines current = list.get(index);
-			
-			if((isLong() && current.getDea() < 0) || (isShort() && current.getDea() > 0)) {
-				if(current.gt(end)) {
-					fibAfterKline = PriceUtil.getAfterKlines(current, this.list_15m);
-				}
-				break;
-			}
-		}
-		
 		if(!CollectionUtils.isEmpty(fibAfterKlines)) {
 			
 			MarketSentiment ms = new MarketSentiment(fibAfterKlines);
@@ -194,17 +183,23 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			
 			double openPriceValue = 0;
 			
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
+				
+				if(current.lte(third) 
+						&& ((isLong() && current.getDea() < 0) || (isShort() && current.getDea() > 0))
+						&& current.gt(end)) {
+					break;
+				}
+				
+				if(current.lte(end)) {
+					break;
+				}
 				
 				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
-				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
 				}
 			}
 			
@@ -214,8 +209,10 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				
 				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
-				FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
-				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
+				//FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
+				//double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
+				
+				double stopLossLimit = openCodeValue;
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, takeProfitCodeValue, AutoTradeType.PRICE_ACTION, fibInfo));
 				
@@ -242,11 +239,11 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyLong(Klines current) {
-		return current.getDea() > 0;
+		return current.getMacd() < 0;
 	}
 	
 	private boolean verifyShort(Klines current) {
-		return current.getDea() < 0;
+		return current.getMacd() > 0;
 	}
 	
 	private boolean verifyHigh_first(Klines k) {
