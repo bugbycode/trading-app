@@ -102,7 +102,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			Klines current = list.get(index);
 			if(ps == PositionSide.SHORT) {//low - high - low
 				if(third == null) {
-					if(verifyLow_first(current)) {
+					if(verifyLow(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -110,14 +110,14 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyLow_end(current)) {
+					if(verifyLow(current)) {
 						first = current;
 						break;
 					}
 				}
 			} else if(ps == PositionSide.LONG) { // high - low - high
 				if(third == null) {
-					if(verifyHigh_first(current)) {
+					if(verifyHigh(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -125,7 +125,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyHigh_end(current)) {
+					if(verifyHigh(current)) {
 						first = current;
 						break;
 					}
@@ -179,36 +179,26 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			double openCodeValue = mode == QuotationMode.LONG ? ms.getLowPrice() : ms.getHighPrice();
 			
 			double fib0Value = fibInfo.getFibValue(FibCode.FIB0);
-			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
+			FibCode openCode = fibInfo.getFibCode(openCodeValue);
 			
 			double openPriceValue = 0;
 			
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
+			for(int index = list_15m.size() - 1; index > 0; index--) {
+				Klines current = list_15m.get(index);
 				
-				if(current.lte(third) 
-						&& ((isLong() && current.getDea() < 0) || (isShort() && current.getDea() > 0))
-						&& current.gt(end)) {
-					break;
-				}
-				
-				if(current.lte(end)) {
-					break;
-				}
-				
-				double hitPrice = isLong() ? current.getBodyHighPriceDoubleValue() : current.getBodyLowPriceDoubleValue();
+				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
-			}
-			
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
 				
-				if(current.lte(end)) {
+				if(current.lte(fibAfterKline)) {
 					break;
 				}
+			}
+			
+			for(int index = list_15m.size() - 1; index > 0; index--) {
+				Klines current = list_15m.get(index);
 				
 				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
 					double hitPrice = isLong() ? current.getBodyLowPriceDoubleValue() : current.getBodyHighPriceDoubleValue();
@@ -217,6 +207,10 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 						openPriceValue = hitPrice;
 						tradeStyle = TradeStyle.RADICAL;
 					}
+				}
+				
+				if(current.lte(fibAfterKline)) {
+					break;
 				}
 				
 			}
@@ -262,27 +256,11 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		return current.getDea() < 0;
 	}
 	
-	private boolean verifyHigh_first(Klines k) {
-		return k.getDea() > 0;
-	}
-	
-	private boolean verifyLow_first(Klines k) {
-		return k.getDea() < 0;
-	}
-	
 	private boolean verifyHigh(Klines k) {
-		return k.getDea() > 0 && k.getMacd() > 0;
-	}
-	
-	private boolean verifyLow(Klines k) {
-		return k.getDea() < 0 && k.getMacd() < 0;
-	}
-	
-	private boolean verifyHigh_end(Klines k) {
 		return k.getMacd() > 0;
 	}
 	
-	private boolean verifyLow_end(Klines k) {
+	private boolean verifyLow(Klines k) {
 		return k.getMacd() < 0;
 	}
 	
