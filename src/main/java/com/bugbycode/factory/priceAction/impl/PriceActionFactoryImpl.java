@@ -196,11 +196,29 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 					break;
 				}
 				
-				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
+				double hitPrice = isLong() ? current.getBodyHighPriceDoubleValue() : current.getBodyLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
+			}
+			
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
+				
+				if(current.lte(end)) {
+					break;
+				}
+				
+				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
+					double hitPrice = current.getClosePriceDoubleValue();
+					if(openPriceValue == 0 || 
+							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+						openPriceValue = hitPrice;
+						tradeStyle = TradeStyle.RADICAL;
+					}
+				}
+				
 			}
 			
 			if(openPriceValue > 0) {
@@ -209,10 +227,8 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				
 				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
-				//FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
-				//double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
-				
-				double stopLossLimit = openCodeValue;
+				FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
+				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, takeProfitCodeValue, AutoTradeType.PRICE_ACTION, fibInfo));
 				
@@ -239,11 +255,11 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyLong(Klines current) {
-		return current.getMacd() < 0;
+		return current.getDea() > 0;
 	}
 	
 	private boolean verifyShort(Klines current) {
-		return current.getMacd() > 0;
+		return current.getDea() < 0;
 	}
 	
 	private boolean verifyHigh_first(Klines k) {
@@ -255,19 +271,19 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyHigh(Klines k) {
-		return k.getDea() > 0;
+		return k.getDea() > 0 && k.getMacd() > 0;
 	}
 	
 	private boolean verifyLow(Klines k) {
-		return k.getDea() < 0;
+		return k.getDea() < 0 && k.getMacd() < 0;
 	}
 	
 	private boolean verifyHigh_end(Klines k) {
-		return k.getDea() > 0;
+		return k.getMacd() > 0;
 	}
 	
 	private boolean verifyLow_end(Klines k) {
-		return k.getDea() < 0;
+		return k.getMacd() < 0;
 	}
 	
 	private void addPrices(OpenPrice price) {
