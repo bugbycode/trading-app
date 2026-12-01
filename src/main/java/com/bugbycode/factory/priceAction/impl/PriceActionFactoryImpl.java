@@ -211,7 +211,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 				
 				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
-					double hitPrice = current.getClosePriceDoubleValue();
+					double hitPrice = isLong() ? current.getBodyLowPriceDoubleValue() : current.getBodyHighPriceDoubleValue();
 					if(openPriceValue == 0 || 
 							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 						openPriceValue = hitPrice;
