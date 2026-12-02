@@ -139,7 +139,7 @@ public class OpenPriceDetails implements OpenPrice {
 	@Override
 	public String toString() {
 		return "OpenPrice: " + code.getValue() + "(" + price + "), StopLossLimit: " + stopLossLimit + 
-				", takeProfit: " + takeProfit + ", tradeStyle: " + this.tradeStyle;
+				", takeProfit: " + takeProfit + ", tradeStyle: " + this.tradeStyle + ", AutoTradeType: " + autoTradeType;
 	}
 
 	@Override
