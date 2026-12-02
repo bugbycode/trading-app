@@ -60,6 +60,10 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		this.init(list, list, list_15m);
 	}
 	
+	public PriceActionFactoryImpl(List<Klines> list_trend, List<Klines> list, List<Klines> list_15m) {
+		this.init(list_trend, list, list_15m);
+	}
+	
 	private void init(List<Klines> list_trend_, List<Klines> list_, List<Klines> list_15m_) {
 		
 		this.list = new ArrayList<Klines>();
