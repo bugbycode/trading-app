@@ -102,7 +102,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			Klines current = list.get(index);
 			if(ps == PositionSide.SHORT) {//low - high - low
 				if(third == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -110,14 +110,14 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_end(current)) {
 						first = current;
 						break;
 					}
 				}
 			} else if(ps == PositionSide.LONG) { // high - low - high
 				if(third == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -125,7 +125,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_end(current)) {
 						first = current;
 						break;
 					}
@@ -256,11 +256,27 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		return current.getDea() < 0;
 	}
 	
+	private boolean verifyHigh_start(Klines k) {
+		return k.getDea() > 0;
+	}
+	
+	private boolean verifyLow_start(Klines k) {
+		return k.getDea() < 0;
+	}
+	
 	private boolean verifyHigh(Klines k) {
-		return k.getMacd() > 0;
+		return k.getDea() > 0 && k.getMacd() > 0;
 	}
 	
 	private boolean verifyLow(Klines k) {
+		return k.getDea() < 0 && k.getMacd() < 0;
+	}
+	
+	private boolean verifyHigh_end(Klines k) {
+		return k.getMacd() > 0;
+	}
+	
+	private boolean verifyLow_end(Klines k) {
 		return k.getMacd() < 0;
 	}
 	
