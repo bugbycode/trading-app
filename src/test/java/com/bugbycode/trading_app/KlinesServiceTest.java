@@ -237,7 +237,7 @@ public class KlinesServiceTest {
         
         Date start = new Date();
         
-        FibInfoFactory factory = new FibInfoFactoryImpl(list, list_15m);
+        FibInfoFactory factory = new FibInfoFactoryImpl(list, list_15m, PositionSide.LONG);
         
         Date end = new Date();
         
