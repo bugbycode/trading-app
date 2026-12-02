@@ -5,8 +5,6 @@ import java.util.List;
 
 import org.springframework.util.CollectionUtils;
 
-import com.bugbycode.factory.positionSide.PositionSideFactory;
-import com.bugbycode.factory.positionSide.impl.PositionSideFactoryImpl;
 import com.bugbycode.factory.priceAction.PriceActionFactory;
 import com.bugbycode.module.AutoClosePosition;
 import com.bugbycode.module.DualSidePositionStatus;
@@ -86,10 +84,8 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
-
-		PositionSideFactory psf = new PositionSideFactoryImpl(list);
 		
-		PositionSide ps = psf.getPositionSide();
+		PositionSide ps = getPositionSide();
 		
 		if(ps == PositionSide.DEFAULT) {
 			return;
@@ -198,6 +194,24 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 			}
 			
+			for(int index = list_15m.size() - 1; index > 0; index--) {
+				Klines current = list_15m.get(index);
+				
+				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
+					double hitPrice = isLong() ? current.getBodyLowPriceDoubleValue() : current.getBodyHighPriceDoubleValue();
+					if(openPriceValue == 0 || 
+							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+						openPriceValue = hitPrice;
+						tradeStyle = TradeStyle.RADICAL;
+					}
+				}
+				
+				if(current.lte(fibAfterKline)) {
+					break;
+				}
+				
+			}
+			
 			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
@@ -215,6 +229,28 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		
 		this.fibAfterKlines = new ArrayList<Klines>();
 		
+	}
+	
+	private PositionSide getPositionSide() {
+		PositionSide ps = PositionSide.DEFAULT;
+		
+		Klines last = PriceUtil.getLastKlines(list);
+		
+		if(verifyLong(last)) {
+			ps = PositionSide.LONG;
+		} else if(verifyShort(last)) {
+			ps = PositionSide.SHORT;
+		}
+		
+		return ps;
+	}
+	
+	private boolean verifyLong(Klines current) {
+		return current.getDea() > 0;
+	}
+	
+	private boolean verifyShort(Klines current) {
+		return current.getDea() < 0;
 	}
 	
 	private boolean verifyHigh_start(Klines k) {
