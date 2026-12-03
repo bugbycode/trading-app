@@ -179,6 +179,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
+			Klines hit_k = null;
 			
 			for(int index = list_15m.size() - 1; index > 0; index--) {
 				Klines current = list_15m.get(index);
@@ -187,6 +188,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
+					hit_k = current;
 				}
 				
 				if(current.lte(fibAfterKline)) {
@@ -194,32 +196,13 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 			}
 			
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
-				
-				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
-					double hitPrice = isLong() ? current.getBodyLowPriceDoubleValue() : current.getBodyHighPriceDoubleValue();
-					if(openPriceValue == 0 || 
-							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-						openPriceValue = hitPrice;
-						tradeStyle = TradeStyle.RADICAL;
-					}
-				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
-				}
-				
-			}
-			
-			if(openPriceValue > 0) {
+			if(openPriceValue > 0 && hit_k != null) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
 				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
-				FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
-				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
+				double stopLossLimit = isLong() ? hit_k.getLowPriceDoubleValue() : hit_k.getHighPriceDoubleValue();
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, takeProfitCodeValue, AutoTradeType.PRICE_ACTION, fibInfo));
 				
