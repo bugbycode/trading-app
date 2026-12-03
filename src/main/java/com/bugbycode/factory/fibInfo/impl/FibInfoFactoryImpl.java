@@ -176,7 +176,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		if(fibAfterKline != null) {
 			this.fibAfterKlines = PriceUtil.subList(fibAfterKline, this.list_15m);
 		}
-		
+		/*
 		for(int index = list.size() - 1; index > 0; index--) {
 			Klines current = list.get(index);
 			
@@ -185,7 +185,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 				break;
 			}
 		}
-		
+		*/
 		if(!CollectionUtils.isEmpty(fibAfterKlines)) {
 			
 			MarketSentiment ms = new MarketSentiment(fibAfterKlines);
