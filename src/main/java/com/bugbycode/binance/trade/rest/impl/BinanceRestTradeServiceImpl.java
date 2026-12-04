@@ -29,6 +29,7 @@ import com.bugbycode.binance.module.order.AlgoOrder;
 import com.bugbycode.binance.module.position.PositionInfo;
 import com.bugbycode.binance.trade.rest.BinanceRestTradeService;
 import com.bugbycode.config.AppConfig;
+import com.bugbycode.exception.APIRequestException;
 import com.bugbycode.exception.OrderPlaceException;
 import com.bugbycode.module.AlgoType;
 import com.bugbycode.module.ResultCode;
@@ -865,7 +866,12 @@ public class BinanceRestTradeServiceImpl implements BinanceRestTradeService {
 			});
 			return scList;
 		} else {
-			throw new RuntimeException(result.getBody());
+			JSONObject jsonObj = new JSONObject(result.getBody());
+			if(jsonObj.has("code") && jsonObj.has("msg")) {
+				throw new APIRequestException("获取" + symbol + "交易对配置时出现异常", jsonObj.getString("msg"), jsonObj.getInt("code"));
+			} else {
+				throw new RuntimeException(result.getBody());
+			}
 		}
 	}
 	
@@ -1141,7 +1147,7 @@ public class BinanceRestTradeServiceImpl implements BinanceRestTradeService {
 					});
 					
 				} else {
-					throw new RuntimeException("获取杠杆分层标准时出现异常，status: " + status);
+					throw new APIRequestException("获取杠杆分层标准时出现异常", "获取杠杆分层标准时出现异常，status: " + status, status.value());
 				}
 				
 				if(leverageBracketList.isEmpty()) {

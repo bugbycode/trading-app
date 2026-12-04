@@ -24,6 +24,7 @@ import com.bugbycode.binance.module.position.PositionInfo;
 import com.bugbycode.binance.trade.rest.BinanceRestTradeService;
 import com.bugbycode.binance.trade.websocket.BinanceWebsocketTradeService;
 import com.bugbycode.config.AppConfig;
+import com.bugbycode.exception.APIRequestException;
 import com.bugbycode.exception.OrderPlaceException;
 import com.bugbycode.factory.area.AreaFactory;
 import com.bugbycode.factory.area.impl.AreaFactoryImpl;
@@ -784,24 +785,23 @@ public class KlinesServiceImpl implements KlinesService {
 				} catch (Exception e) {
 					String title = "下单" + pair + "多头仓位时出现异常";
 					String message = e.getMessage();
-					int errorCode = -1000;
+					//int errorCode = -1000;
 					if(e instanceof OrderPlaceException) {
 						OrderPlaceException orderEx = (OrderPlaceException)e;
-						errorCode = orderEx.getCode();
+						//errorCode = orderEx.getCode();
 						title = orderEx.getTitle();
 						Type type = orderEx.getType();
 						if(type == Type.STOP || type == Type.STOP_MARKET || type == Type.TAKE_PROFIT || type == Type.TAKE_PROFIT_MARKET) {
 							//关闭仓位
 							this.closePositionTaskPool.add(new ClosePositionTask(pair, ps, u, openPrice, closePositionWebsocketApi));
 						}
+					} else if(e instanceof APIRequestException) {//重新执行下单任务
+						this.tradingTaskPool.add(new TradingTask(this, pair, ps, openPrice, decimalNum));
 					}
 					
 					message += "\r\n" + orderBackTitle + "\r\n" + orderBackBody ;
 					
-					if(errorCode != -4164) {
-						sendEmail(u, title + " " + dateStr, message, tradeUserEmail);
-					}
-					//sendEmail(u, orderBackTitle, orderBackBody, tradeUserEmail);
+					sendEmail(u, title + " " + dateStr, message, tradeUserEmail);
 					
 					logger.error(e.getMessage(), e);
 				}
@@ -1070,24 +1070,23 @@ public class KlinesServiceImpl implements KlinesService {
 				} catch (Exception e) {
 					String title = "下单" + pair + "空头仓位时出现异常";
 					String message = e.getMessage();
-					int errorCode = -1000;
+					//int errorCode = -1000;
 					if(e instanceof OrderPlaceException) {
 						OrderPlaceException orderEx = (OrderPlaceException)e;
-						errorCode = orderEx.getCode();
+						//errorCode = orderEx.getCode();
 						title = orderEx.getTitle();
 						Type type = orderEx.getType();
 						if(type == Type.STOP || type == Type.STOP_MARKET || type == Type.TAKE_PROFIT || type == Type.TAKE_PROFIT_MARKET) {
 							//关闭仓位
 							this.closePositionTaskPool.add(new ClosePositionTask(pair, ps, u, openPrice, closePositionWebsocketApi));
 						}
+					} else if(e instanceof APIRequestException) {//重新执行下单任务
+						this.tradingTaskPool.add(new TradingTask(this, pair, ps, openPrice, decimalNum));
 					}
 					
 					message += "\r\n" + orderBackTitle + "\r\n" + orderBackBody ;
 					
-					if(errorCode != -4164) {
-						sendEmail(u, title + " " + dateStr, message, tradeUserEmail);
-					}
-					//sendEmail(u, orderBackTitle, orderBackBody, tradeUserEmail);
+					sendEmail(u, title + " " + dateStr, message, tradeUserEmail);
 					
 					logger.error(e.getMessage(), e);
 				}
