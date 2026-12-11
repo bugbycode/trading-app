@@ -27,8 +27,6 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 
 	private List<Klines> list;
 	
-	private List<Klines> list_trend;
-	
 	private List<Klines> fibAfterKlines;
 	
 	private FibInfo fibInfo;
@@ -55,9 +53,8 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 	
 	private PositionSide ps_mode = PositionSide.DEFAULT;
 	
-	public FenceSitterFactoryImpl(List<Klines> list_trend, List<Klines> list, List<Klines> list_15m, TradeTrend tradeTrend, PositionSide ps_mode) {
+	public FenceSitterFactoryImpl(List<Klines> list, List<Klines> list_15m, TradeTrend tradeTrend, PositionSide ps_mode) {
 		this.list = new ArrayList<Klines>();
-		this.list_trend = new ArrayList<Klines>();
 		this.list_15m = new ArrayList<Klines>();
 		this.fibAfterKlines = new ArrayList<Klines>();
 		if(tradeTrend == null) {
@@ -66,9 +63,6 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 		this.tradeTrend = tradeTrend;
 		if(ps_mode != null) {
 			this.ps_mode = ps_mode; 
-		}
-		if(!CollectionUtils.isEmpty(list_trend)) {
-			this.list_trend.addAll(list_trend);
 		}
 		if(!CollectionUtils.isEmpty(list_15m)) {
 			this.list_15m.addAll(list_15m);
@@ -80,17 +74,15 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 	}
 	
 	private void init() {
-		if(list_trend.size() < 99 || list.size() < 99 || CollectionUtils.isEmpty(list_15m) || this.ps_mode == PositionSide.DEFAULT) {
+		if(list.size() < 99 || CollectionUtils.isEmpty(list_15m) || this.ps_mode == PositionSide.DEFAULT) {
 			return;
 		}
 		
 		KlinesComparator kc = new KlinesComparator(SortType.ASC);
 		this.list.sort(kc);
-		this.list_trend.sort(kc);
 		this.list_15m.sort(kc);
 		
 		PriceUtil.calculateMACD(list);
-		PriceUtil.calculateMACD(list_trend);
 		
 		this.fibAfterKlines = new ArrayList<Klines>();
 
@@ -104,7 +96,7 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 			Klines current = list.get(index);
 			if(ps == PositionSide.SHORT) {//low - high - low
 				if(third == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -119,7 +111,7 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 				}
 			} else if(ps == PositionSide.LONG) { // high - low - high
 				if(third == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -179,7 +171,7 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 			
 			MarketSentiment ms = new MarketSentiment(fibAfterKlines);
 			double openCodeValue = mode == QuotationMode.LONG ? ms.getLowPrice() : ms.getHighPrice();
-			double fib0Value = fibInfo.getFibValue(FibCode.FIB0);
+			
 			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
@@ -201,19 +193,8 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 			}
 			
 			if(openPriceValue > 0) {
-				childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
-				FibCode childHitCode = childFibInfo.getFibCode(openPriceValue);
-				
-				if(childHitCode.gte(FibCode.FIB5)) {
-					this.autoTrade = AutoTrade.CLOSE;
-				}
-
-				double lossLen = (hit_k.getHighPriceDoubleValue() - hit_k.getLowPriceDoubleValue()) * 2;
-				
-				double stopLossLimit = ps_mode == PositionSide.LONG ? openPriceValue - lossLen : openPriceValue + lossLen;
-				
-				stopLossLimit = PriceUtil.formatDoubleDecimalValue(stopLossLimit, fibInfo.getDecimalPoint());
+				double stopLossLimit = ps_mode == PositionSide.LONG ? hit_k.getLowPriceDoubleValue() : hit_k.getHighPriceDoubleValue();
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, AutoTradeType.FENCE_SITTER));
 			}
@@ -224,7 +205,7 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 	
 	private PositionSide getPositionSide() {
 		PositionSide ps = PositionSide.DEFAULT;
-		Klines last = PriceUtil.getLastKlines(list_trend);
+		Klines last = PriceUtil.getLastKlines(list);
 		
 		if(verifyShort(last)) {
 			ps = PositionSide.SHORT;
@@ -251,20 +232,28 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 		}
 	}
 	
-	private boolean verifyHigh(Klines k) {
+	private boolean verifyHigh_start(Klines k) {
 		return k.getDea() > 0;
+	}
+	
+	private boolean verifyLow_start(Klines k) {
+		return k.getDea() < 0;
+	}
+	
+	private boolean verifyHigh(Klines k) {
+		return k.getDea() > 0 && k.getMacd() > 0;
 	}
 	
 	private boolean verifyLow(Klines k) {
-		return k.getDea() < 0;
+		return k.getDea() < 0 && k.getMacd() < 0;
 	}
 	
 	private boolean verifyHigh_end(Klines k) {
-		return k.getDea() > 0;
+		return k.getMacd() > 0;
 	}
 	
 	private boolean verifyLow_end(Klines k) {
-		return k.getDea() < 0;
+		return k.getMacd() < 0;
 	}
 	
 	private void addPrices(OpenPrice price) {
