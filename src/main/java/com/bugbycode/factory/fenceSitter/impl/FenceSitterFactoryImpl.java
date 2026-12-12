@@ -69,11 +69,11 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 		}
 		if(!CollectionUtils.isEmpty(list)) {
 			this.list.addAll(list);
-			this.init();
 		}
+		this.init(true);
 	}
 	
-	private void init() {
+	private void init(boolean first_init) {
 		if(list.size() < 99 || CollectionUtils.isEmpty(list_15m) || this.ps_mode == PositionSide.DEFAULT) {
 			return;
 		}
@@ -200,6 +200,10 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 			}
 			
 			this.fibAfterKlines = new ArrayList<Klines>();
+		} else if(first_init) {
+			int last_index = list.size() - 1;
+			this.list.remove(last_index);
+			this.init(false);
 		}
 	}
 	
