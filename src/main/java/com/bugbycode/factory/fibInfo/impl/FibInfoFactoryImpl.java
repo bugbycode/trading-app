@@ -195,7 +195,6 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
-			Klines hit_k = null;
 			
 			for(int index = list_15m.size() - 1; index > 0; index--) {
 				Klines current = list_15m.get(index);
@@ -204,7 +203,6 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
-					hit_k = current;
 				}
 				
 				if(current.lte(fibAfterKline)) {
@@ -212,13 +210,15 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 				}
 			}
 			
-			if(openPriceValue > 0 && hit_k != null) {
+			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
 				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
-				double stopLossLimit = isLong() ? hit_k.getLowPriceDoubleValue() : hit_k.getHighPriceDoubleValue();
+				FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
+				
+				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, takeProfitCodeValue, AutoTradeType.FIB_RET, fibInfo));
 				
