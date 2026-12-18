@@ -200,9 +200,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				
 				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
-				FibInfo stopLossFibInfo = new FibInfo(openCodeValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
-				
-				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
+				double stopLossLimit = openCodeValue;
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, takeProfitCodeValue, AutoTradeType.PRICE_ACTION, fibInfo));
 				
