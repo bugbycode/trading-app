@@ -30,8 +30,6 @@ public class EoptionFactoryImpl implements EoptionFactory {
 
 	private List<Klines> list;
 	
-	private List<Klines> list_trend;
-	
 	private List<Klines> fibAfterKlines;
 	
 	private FibInfo fibInfo;
@@ -57,23 +55,16 @@ public class EoptionFactoryImpl implements EoptionFactory {
 	private TradeStyle tradeStyle = TradeStyle.CONSERVATIVE;
 	
 	public EoptionFactoryImpl(List<Klines> list, List<Klines> list_15m) {
-		this.init(list, list, list_15m);
+		this.init(list, list_15m);
 	}
 	
-	public EoptionFactoryImpl(List<Klines> list_trend, List<Klines> list, List<Klines> list_15m) {
-		this.init(list_trend, list, list_15m);
-	}
-	
-	private void init(List<Klines> list_trend_, List<Klines> list_, List<Klines> list_15m_) {
+	private void init(List<Klines> list_, List<Klines> list_15m_) {
 		
 		this.list = new ArrayList<Klines>();
-		this.list_trend = new ArrayList<Klines>();
 		this.list_15m = new ArrayList<Klines>();
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
-		if(!CollectionUtils.isEmpty(list_trend_)) {
-			this.list_trend.addAll(list_trend_);
-		}
+		
 		if(!CollectionUtils.isEmpty(list_15m_)) {
 			this.list_15m.addAll(list_15m_);
 		}
@@ -81,22 +72,25 @@ public class EoptionFactoryImpl implements EoptionFactory {
 			this.list.addAll(list_);
 		}
 		
-		if(list_trend.size() < 99 || list.size() < 99 || CollectionUtils.isEmpty(list_15m)) {
+		if(list.size() < 99 || CollectionUtils.isEmpty(list_15m)) {
 			return;
 		}
 		
 		KlinesComparator kc = new KlinesComparator(SortType.ASC);
 		this.list.sort(kc);
-		this.list_trend.sort(kc);
 		this.list_15m.sort(kc);
 		
 		PriceUtil.calculateMACD(list);
-		PriceUtil.calculateMACD(list_trend);
+		PriceUtil.calculateAllBBPercentB(list);
 		
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
-
+		
 		PositionSide ps = getPositionSide();
+		
+		if(ps == PositionSide.DEFAULT) {
+			return;
+		}
 		
 		Klines third = null;
 		Klines second = null;
@@ -106,7 +100,7 @@ public class EoptionFactoryImpl implements EoptionFactory {
 			Klines current = list.get(index);
 			if(ps == PositionSide.SHORT) {//low - high - low
 				if(third == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -121,7 +115,7 @@ public class EoptionFactoryImpl implements EoptionFactory {
 				}
 			} else if(ps == PositionSide.LONG) { // high - low - high
 				if(third == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -170,15 +164,11 @@ public class EoptionFactoryImpl implements EoptionFactory {
 			return;
 		}
 		
-		if((isLong() && start.getDea() > 0) || (isShort() && start.getDea() < 0)) {
-			this.autoTrade = AutoTrade.CLOSE;
-		}
-		
 		QuotationMode mode = this.fibInfo.getQuotationMode();
 		
-		Klines fibAfterKline = PriceUtil.getAfterKlines(end, this.list);
+		Klines fibAfterKline = PriceUtil.getAfterKlines(end, this.list_15m);
 		if(fibAfterKline != null) {
-			this.fibAfterKlines = PriceUtil.subList(fibAfterKline, this.list);
+			this.fibAfterKlines = PriceUtil.subList(fibAfterKline, this.list_15m);
 		}
 		
 		if(!CollectionUtils.isEmpty(fibAfterKlines)) {
@@ -190,37 +180,19 @@ public class EoptionFactoryImpl implements EoptionFactory {
 			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
-			
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
-				
-				if(current.lte(end)) {
-					break;
-				}
+
+			for(int index = list_15m.size() - 1; index > 0; index--) {
+				Klines current = list_15m.get(index);
 				
 				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
-			}
-			
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
 				
-				if(current.lte(end)) {
+				if(current.lte(fibAfterKline)) {
 					break;
 				}
-				
-				if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
-					double hitPrice = current.getClosePriceDoubleValue();
-					if(openPriceValue == 0 || 
-							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-						openPriceValue = hitPrice;
-						tradeStyle = TradeStyle.RADICAL;
-					}
-				}
-				
 			}
 			
 			if(openPriceValue > 0) {
@@ -229,8 +201,7 @@ public class EoptionFactoryImpl implements EoptionFactory {
 				
 				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
-				FibInfo stopLossFibInfo = new FibInfo(openPriceValue, takeProfitCodeValue, fibInfo.getDecimalPoint());
-				double stopLossLimit = stopLossFibInfo.getFibValue(FibCode.FIB1_272);
+				double stopLossLimit = openCodeValue;
 				
 				addPrices(new OpenPriceDetails(openCode, openPriceValue, stopLossLimit, takeProfitCodeValue, AutoTradeType.EOPTION, fibInfo));
 				
@@ -245,39 +216,50 @@ public class EoptionFactoryImpl implements EoptionFactory {
 	private PositionSide getPositionSide() {
 		PositionSide ps = PositionSide.DEFAULT;
 		
-		Klines last = PriceUtil.getLastKlines(list_trend);
-		
-		if(verifyLong(last)) {
-			ps = PositionSide.LONG;
-		} else if(verifyShort(last)) {
-			ps = PositionSide.SHORT;
+		for(int index = list.size() - 1; index > 0; index--) {
+			Klines current = list.get(index);
+			if(verifyShort(current)) {
+				ps = PositionSide.SHORT;
+				break;
+			} else if(verifyLong(current)) {
+				ps = PositionSide.LONG;
+				break;
+			}
 		}
 		
 		return ps;
 	}
 	
 	private boolean verifyLong(Klines current) {
-		return current.getDea() > 0;
+		return current.getBbPercentB() <= 0;
 	}
 	
 	private boolean verifyShort(Klines current) {
-		return current.getDea() < 0;
+		return current.getBbPercentB() >= 1;
+	}
+	
+	private boolean verifyHigh_start(Klines k) {
+		return k.getDea() > 0;
+	}
+	
+	private boolean verifyLow_start(Klines k) {
+		return k.getDea() < 0;
 	}
 	
 	private boolean verifyHigh(Klines k) {
-		return k.getDea() > 0;
+		return k.getMacd() > 0 && k.getDea() > 0;
 	}
 	
 	private boolean verifyLow(Klines k) {
-		return k.getDea() < 0;
+		return k.getMacd() < 0 && k.getDea() < 0;
 	}
 	
 	private boolean verifyHigh_end(Klines k) {
-		return k.getDea() > 0;
+		return k.getMacd() > 0;
 	}
 	
 	private boolean verifyLow_end(Klines k) {
-		return k.getDea() < 0;
+		return k.getMacd() < 0;
 	}
 	
 	private void addPrices(OpenPrice price) {
