@@ -190,26 +190,22 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			
 			double openPriceValue = 0;
 			
-			if(tradeTrend == TradeTrend.AGAINST) {
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
 
-				for(int index = list.size() - 1; index > 0; index--) {
-					Klines current = list.get(index);
-
-					if(current.lte(end)) {
-						break;
-					}
-					
-					double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
-					if(openPriceValue == 0 || 
-							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-						openPriceValue = hitPrice;
-					}
-					
+				if(current.lte(end)) {
+					break;
 				}
 				
-			} else if(tradeTrend == TradeTrend.FOLLOW) {
+				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
+				if(openPriceValue == 0 || 
+						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+					openPriceValue = hitPrice;
+				}
 				
-				tradeStyle = TradeStyle.RADICAL;
+			}
+				
+			if(tradeTrend == TradeTrend.FOLLOW) {
 				
 				for(int index = list.size() - 1; index > 0; index--) {
 					Klines current = list.get(index);
@@ -222,6 +218,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 					if(openPriceValue == 0 || 
 							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 						openPriceValue = hitPrice;
+						tradeStyle = TradeStyle.RADICAL;
 					}
 					
 				}
@@ -238,6 +235,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 						if(openPriceValue == 0 || 
 								((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 							openPriceValue = hitPrice;
+							tradeStyle = TradeStyle.RADICAL;
 						}
 					}
 					
