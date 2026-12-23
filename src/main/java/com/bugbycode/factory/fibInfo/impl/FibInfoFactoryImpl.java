@@ -192,9 +192,9 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			double openCodeValue = mode == QuotationMode.LONG ? ms.getLowPrice() : ms.getHighPrice();
 			
 			double fib0Value = fibInfo.getFibValue(FibCode.FIB0);
-			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
+			FibCode openCode = fibInfo.getFibCode(openCodeValue);
 			
-			double openPriceValue = fibInfo.getFibValue(openCode);
+			double openPriceValue = 0;
 			
 			for(int index = list_15m.size() - 1; index > 0; index--) {
 				Klines current = list_15m.get(index);
