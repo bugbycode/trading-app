@@ -15,6 +15,7 @@ import com.bugbycode.module.MarketSentiment;
 import com.bugbycode.module.QuotationMode;
 import com.bugbycode.module.SortType;
 import com.bugbycode.module.TradeStyle;
+import com.bugbycode.module.TradeTrend;
 import com.bugbycode.module.binance.AutoTrade;
 import com.bugbycode.module.binance.AutoTradeType;
 import com.bugbycode.module.price.OpenPrice;
@@ -52,29 +53,36 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 	
 	private boolean resetStopLoss = false;
 	
-	private PositionSide ps = PositionSide.DEFAULT;
-	
 	private TradeStyle tradeStyle = TradeStyle.CONSERVATIVE;
 	
-	public FibInfoFactoryImpl(List<Klines> list, List<Klines> list_15m, PositionSide ps) {
+	private TradeTrend tradeTrend = TradeTrend.FOLLOW;
+	
+	public FibInfoFactoryImpl(List<Klines> list, List<Klines> list_15m) {
+		this.init(list, list_15m);
+	}
+	
+	public FibInfoFactoryImpl(List<Klines> list, List<Klines> list_15m, TradeTrend tradeTrend) {
+		if(tradeTrend != null) {
+			this.tradeTrend = tradeTrend;
+		}
+		this.init(list, list_15m);
+	}
+	
+	private void init(List<Klines> list_, List<Klines> list_15m_) {
+		
 		this.list = new ArrayList<Klines>();
 		this.list_15m = new ArrayList<Klines>();
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
-		if(ps != null) {
-			this.ps = ps;
+		
+		if(!CollectionUtils.isEmpty(list_15m_)) {
+			this.list_15m.addAll(list_15m_);
 		}
-		if(!CollectionUtils.isEmpty(list_15m)) {
-			this.list_15m.addAll(list_15m);
+		if(!CollectionUtils.isEmpty(list_)) {
+			this.list.addAll(list_);
 		}
-		if(!CollectionUtils.isEmpty(list)) {
-			this.list.addAll(list);
-			this.init();
-		}
-	}
-	
-	private void init() {
-		if(ps == PositionSide.DEFAULT || list.size() < 99 || CollectionUtils.isEmpty(list_15m)) {
+		
+		if(list.size() < 99 || CollectionUtils.isEmpty(list_15m)) {
 			return;
 		}
 		
@@ -87,22 +95,21 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
 		
-		Klines fourth = null;
+		PositionSide ps = getPositionSide();
+		
+		if(ps == PositionSide.DEFAULT) {
+			return;
+		}
+		
 		Klines third = null;
 		Klines second = null;
 		Klines first = null;
 		
 		for(int index = list.size() - 1; index > 0; index--) {
-			
 			Klines current = list.get(index);
-			
-			if(ps == PositionSide.SHORT) {//high - low - high - low
-				if(fourth == null) {
-					if(verifyHigh(current)) {
-						fourth = current;
-					}
-				} else if(third == null) {
-					if(verifyLow(current)) {
+			if(ps == PositionSide.SHORT) {//low - high - low
+				if(third == null) {
+					if(verifyLow_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -110,18 +117,14 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_end(current)) {
 						first = current;
 						break;
 					}
 				}
-			} else if(ps == PositionSide.LONG) { // low - high - low - high
-				if(fourth == null) {
-					if(verifyLow(current)) {
-						fourth = current;
-					}
-				} else if(third == null) {
-					if(verifyHigh(current)) {
+			} else if(ps == PositionSide.LONG) { // high - low - high
+				if(third == null) {
+					if(verifyHigh_start(current)) {
 						third = current;
 					}
 				} else if(second == null) {
@@ -129,7 +132,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_end(current)) {
 						first = current;
 						break;
 					}
@@ -137,7 +140,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			}
 		}
 		
-		if(first == null || second == null || third == null || fourth == null) {
+		if(first == null || second == null || third == null) {
 			return;
 		}
 		
@@ -176,37 +179,68 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		if(fibAfterKline != null) {
 			this.fibAfterKlines = PriceUtil.subList(fibAfterKline, this.list_15m);
 		}
-		/*
-		for(int index = list.size() - 1; index > 0; index--) {
-			Klines current = list.get(index);
-			
-			if(current.lt(fourth) && ((isLong() && current.getMacd() > 0) || (isShort() && current.getMacd() < 0))) {
-				fibAfterKline = PriceUtil.getAfterKlines(current, this.list_15m);
-				break;
-			}
-		}
-		*/
+		
 		if(!CollectionUtils.isEmpty(fibAfterKlines)) {
 			
 			MarketSentiment ms = new MarketSentiment(fibAfterKlines);
 			double openCodeValue = mode == QuotationMode.LONG ? ms.getLowPrice() : ms.getHighPrice();
 			
 			double fib0Value = fibInfo.getFibValue(FibCode.FIB0);
-			FibCode openCode = fibInfo.getFibCode(openCodeValue);
+			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
 			
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
-				
-				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
-				if(openPriceValue == 0 || 
-						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-					openPriceValue = hitPrice;
+			if(tradeTrend == TradeTrend.AGAINST) {
+
+				for(int index = list.size() - 1; index > 0; index--) {
+					Klines current = list.get(index);
+
+					if(current.lte(end)) {
+						break;
+					}
+					
+					double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
+					if(openPriceValue == 0 || 
+							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+						openPriceValue = hitPrice;
+					}
+					
 				}
 				
-				if(current.lte(fibAfterKline)) {
-					break;
+			} else if(tradeTrend == TradeTrend.FOLLOW) {
+				
+				tradeStyle = TradeStyle.RADICAL;
+				
+				for(int index = list.size() - 1; index > 0; index--) {
+					Klines current = list.get(index);
+
+					if(current.lte(end)) {
+						break;
+					}
+					
+					double hitPrice = isLong() ? current.getBodyHighPriceDoubleValue() : current.getBodyLowPriceDoubleValue();
+					if(openPriceValue == 0 || 
+							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+						openPriceValue = hitPrice;
+					}
+					
+				}
+				
+				for(int index = list.size() - 1; index > 0; index--) {
+					Klines current = list.get(index);
+					
+					if(current.lte(end)) {
+						break;
+					}
+					
+					if((isLong() && current.verifyPowerful_v2()) || (isShort() && current.verifyDeclining_v2())) {
+						double hitPrice = current.getClosePriceDoubleValue();
+						if(openPriceValue == 0 || 
+								((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+							openPriceValue = hitPrice;
+						}
+					}
+					
 				}
 			}
 			
@@ -214,7 +248,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
-				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
+				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB1);
 				
 				double stopLossLimit = openCodeValue;
 				
@@ -228,21 +262,67 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		
 	}
 	
-	private boolean verifyHigh(Klines c) {
-		return c.getMacd() > 0;
+	private PositionSide getPositionSide() {
+		PositionSide ps = PositionSide.DEFAULT;
+		
+		Klines last = PriceUtil.getLastKlines(list);
+		
+		if(verifyLong(last)) {
+			ps = PositionSide.LONG;
+		} else if(verifyShort(last)) {
+			ps = PositionSide.SHORT;
+		}
+		
+		return ps;
 	}
 	
-	private boolean verifyLow(Klines c) {
-		return c.getMacd() < 0;
+	private boolean verifyLong(Klines current) {
+		if(tradeTrend == TradeTrend.FOLLOW) {
+			return current.getDea() > 0;
+		} else {
+			return current.getDea() < 0;
+		}
+	}
+	
+	private boolean verifyShort(Klines current) {
+		if(tradeTrend == TradeTrend.FOLLOW) {
+			return current.getDea() < 0;
+		} else {
+			return current.getDea() > 0;
+		}
+	}
+	
+	private boolean verifyHigh_start(Klines k) {
+		return k.getDea() > 0;
+	}
+	
+	private boolean verifyLow_start(Klines k) {
+		return k.getDea() < 0;
+	}
+	
+	private boolean verifyHigh(Klines k) {
+		return k.getMacd() > 0 && k.getDea() > 0;
+	}
+	
+	private boolean verifyLow(Klines k) {
+		return k.getMacd() < 0 && k.getDea() < 0;
+	}
+	
+	private boolean verifyHigh_end(Klines k) {
+		return k.getMacd() > 0;
+	}
+	
+	private boolean verifyLow_end(Klines k) {
+		return k.getMacd() < 0;
 	}
 	
 	private void addPrices(OpenPrice price) {
 		if(!PriceUtil.contains(openPrices, price) && price.getCode().gte(FibCode.FIB236)) {
-			price.setAutoTrade(autoTrade);
 			price.setResetStopLoss(resetStopLoss);
+			price.setAutoTrade(autoTrade);
 			price.setAutoClosePosition(autoClosePosition);
-			price.setDualSidePositionStatus(dualSidePositionStatus);
 			price.setChildFibInfo(childFibInfo);
+			price.setDualSidePositionStatus(dualSidePositionStatus);
 			price.setTradeStyle(tradeStyle);
 			openPrices.add(price);
 		}
