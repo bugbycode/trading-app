@@ -82,7 +82,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		this.list.sort(kc);
 		this.list_15m.sort(kc);
 		
-		PriceUtil.calculateMACD(list);
+		PriceUtil.calculateAllBBPercentB(list);
 		
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
@@ -192,7 +192,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			double openCodeValue = mode == QuotationMode.LONG ? ms.getLowPrice() : ms.getHighPrice();
 			
 			double fib0Value = fibInfo.getFibValue(FibCode.FIB0);
-			FibCode openCode = fibInfo.getFibCode(openCodeValue);
+			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
 			
@@ -229,11 +229,11 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 	}
 	
 	private boolean verifyHigh(Klines c) {
-		return c.getMacd() > 0;
+		return c.getBbPercentB() > 0.5;
 	}
 	
 	private boolean verifyLow(Klines c) {
-		return c.getMacd() < 0;
+		return c.getBbPercentB() < 0.5;
 	}
 	
 	private void addPrices(OpenPrice price) {
