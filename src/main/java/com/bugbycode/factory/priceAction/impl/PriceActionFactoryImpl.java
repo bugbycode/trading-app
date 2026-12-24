@@ -44,7 +44,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	
 	private List<OpenPrice> openPrices;
 	
-	private AutoTrade autoTrade = AutoTrade.OPEN;
+	private AutoTrade autoTrade = AutoTrade.CLOSE;
 	
 	private AutoClosePosition autoClosePosition = AutoClosePosition.OPEN;
 	
@@ -81,6 +81,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 		this.list_15m.sort(kc);
 		
 		PriceUtil.calculateMACD(list);
+		PriceUtil.calculateAllBBPercentB(list);
 		
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
@@ -176,7 +177,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			double openCodeValue = mode == QuotationMode.LONG ? ms.getLowPrice() : ms.getHighPrice();
 			
 			double fib0Value = fibInfo.getFibValue(FibCode.FIB0);
-			FibCode openCode = fibInfo.getFibCode(openCodeValue);
+			FibCode openCode = fibInfo.getFibCode_v2(openCodeValue);
 			
 			double openPriceValue = 0;
 
@@ -190,6 +191,18 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 				
 				if(current.lte(fibAfterKline)) {
+					break;
+				}
+			}
+			
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
+				if((isLong() && current.getBbPercentB() < 0.6) 
+						|| (isShort() && current.getBbPercentB() > 0.4)) {
+					this.autoTrade = AutoTrade.OPEN;
+					break;
+				}
+				if(current.lte(end)) {
 					break;
 				}
 			}
@@ -235,19 +248,19 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyHigh_start(Klines k) {
-		return k.getMacd() > 0;
+		return k.getDea() > 0;
 	}
 	
 	private boolean verifyLow_start(Klines k) {
-		return k.getMacd() < 0;
+		return k.getDea() < 0;
 	}
 	
 	private boolean verifyHigh(Klines k) {
-		return k.getMacd() > 0;
+		return k.getMacd() > 0 && k.getDea() > 0;
 	}
 	
 	private boolean verifyLow(Klines k) {
-		return k.getMacd() < 0;
+		return k.getMacd() < 0 && k.getDea() < 0;
 	}
 	
 	private boolean verifyHigh_end(Klines k) {
