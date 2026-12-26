@@ -44,7 +44,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	
 	private List<OpenPrice> openPrices;
 	
-	private AutoTrade autoTrade = AutoTrade.CLOSE;
+	private AutoTrade autoTrade = AutoTrade.OPEN;
 	
 	private AutoClosePosition autoClosePosition = AutoClosePosition.OPEN;
 	
@@ -191,18 +191,6 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				}
 				
 				if(current.lte(fibAfterKline)) {
-					break;
-				}
-			}
-			
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
-				if((isLong() && current.getBbPercentB() < 0.6) 
-						|| (isShort() && current.getBbPercentB() > 0.4)) {
-					this.autoTrade = AutoTrade.OPEN;
-					break;
-				}
-				if(current.lte(end)) {
 					break;
 				}
 			}
