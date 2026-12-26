@@ -15,6 +15,7 @@ import com.bugbycode.module.MarketSentiment;
 import com.bugbycode.module.QuotationMode;
 import com.bugbycode.module.SortType;
 import com.bugbycode.module.TradeStyle;
+import com.bugbycode.module.TradeTrend;
 import com.bugbycode.module.binance.AutoTrade;
 import com.bugbycode.module.binance.AutoTradeType;
 import com.bugbycode.module.price.OpenPrice;
@@ -54,7 +55,16 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	
 	private TradeStyle tradeStyle = TradeStyle.CONSERVATIVE;
 	
+	private TradeTrend tradeTrend = TradeTrend.FOLLOW;
+	
 	public PriceActionFactoryImpl(List<Klines> list, List<Klines> list_15m) {
+		this.init(list, list_15m);
+	}
+	
+	public PriceActionFactoryImpl(List<Klines> list, List<Klines> list_15m, TradeTrend tradeTrend) {
+		if(tradeTrend != null) {
+			this.tradeTrend = tradeTrend;
+		}
 		this.init(list, list_15m);
 	}
 	
@@ -228,11 +238,19 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyLong(Klines current) {
-		return current.getDea() > 0;
+		if(tradeTrend == TradeTrend.FOLLOW) {
+			return current.getDea() > 0;
+		} else {
+			return current.getDea() < 0;
+		}
 	}
 	
 	private boolean verifyShort(Klines current) {
-		return current.getDea() < 0;
+		if(tradeTrend == TradeTrend.FOLLOW) {
+			return current.getDea() < 0;
+		} else {
+			return current.getDea() > 0;
+		}
 	}
 	
 	private boolean verifyHigh_start(Klines k) {
