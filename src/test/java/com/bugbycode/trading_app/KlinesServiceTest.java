@@ -223,7 +223,7 @@ public class KlinesServiceTest {
 
     @Test
     public void testFibInfo(){
-        String pair = "ZECUSDT";
+        String pair = "BTCUSDT";
         //List<Klines> list_1d = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_1D,1500);
         //List<Klines> list_trend = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_15M,1500);
         List<Klines> list = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_1H, 1500);
@@ -237,7 +237,7 @@ public class KlinesServiceTest {
         
         Date start = new Date();
         
-        FibInfoFactory factory = new FibInfoFactoryImpl(list, list_15m, PositionSide.LONG);
+        FibInfoFactory factory = new FibInfoFactoryImpl(list, list_15m, PositionSide.SHORT);
         
         Date end = new Date();
         
@@ -374,7 +374,7 @@ public class KlinesServiceTest {
     
     @Test
     public void testEoptionsFibInfo(){
-    	String pair = "ETHUSDT";
+    	String pair = "BTCUSDT";
     	//List<Klines> list_trend = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_1D,1500);
     	List<Klines> list = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_1H,1500);
         //List<Klines> list_hit = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_1H,1500);
