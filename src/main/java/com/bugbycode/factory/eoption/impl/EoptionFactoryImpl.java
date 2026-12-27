@@ -45,7 +45,7 @@ public class EoptionFactoryImpl implements EoptionFactory {
 	
 	private List<OpenPrice> openPrices;
 	
-	private AutoTrade autoTrade = AutoTrade.OPEN;
+	private AutoTrade autoTrade = AutoTrade.CLOSE;
 	
 	private AutoClosePosition autoClosePosition = AutoClosePosition.OPEN;
 	
@@ -88,6 +88,7 @@ public class EoptionFactoryImpl implements EoptionFactory {
 		
 		PriceUtil.calculateMACD(list);
 		PriceUtil.calculateAllBBPercentB(list);
+		PriceUtil.calculateAllBBPercentB(list_15m);
 		
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
@@ -197,6 +198,34 @@ public class EoptionFactoryImpl implements EoptionFactory {
 				}
 				
 				if(current.lte(fibAfterKline)) {
+					break;
+				}
+			}
+			
+			for(int index = list_15m.size() - 1; index > 0; index--) {
+				Klines current = list_15m.get(index);
+				
+				if((isLong() && current.getBbPercentB() <= 0) 
+						|| (isShort() && current.getBbPercentB() >= 1)) {
+					this.autoTrade = AutoTrade.OPEN;
+					break;
+				}
+				
+				if(current.lte(fibAfterKline)) {
+					break;
+				}
+			}
+			
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
+				
+				if((isLong() && current.getBbPercentB() < 0.6) 
+						|| (isShort() && current.getBbPercentB() > 0.4)) {
+					this.autoTrade = AutoTrade.OPEN;
+					break;
+				}
+				
+				if(current.lte(end)) {
 					break;
 				}
 			}
