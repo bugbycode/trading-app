@@ -18,6 +18,7 @@ import com.bugbycode.module.Inerval;
 import com.bugbycode.module.binance.SymbolExchangeInfo;
 import com.bugbycode.service.exchange.BinanceExchangeService;
 import com.util.CoinPairSet;
+import com.util.DateFormatUtil;
 
 @SpringBootTest
 public class BinanceExchangeServiceTest {
@@ -30,8 +31,8 @@ public class BinanceExchangeServiceTest {
     @BeforeEach
 	public void befor() {
 		AppConfig.DEBUG = true;
-		System.setProperty("https.proxyHost", "localhost");
-		System.setProperty("https.proxyPort", "50000");
+		System.setProperty("https.proxyHost", "127.0.0.1");
+		System.setProperty("https.proxyPort", "10808");
 	}
     
     @Test
@@ -76,9 +77,7 @@ public class BinanceExchangeServiceTest {
     		/*CoinPairSet set = new CoinPairSet(Inerval.INERVAL_15M);
     		set.add(info);
     		logger.info("{} - {}", info.getUnderlying(), set.getStreamName());*/
-    		if(info.getUnderlying().equals("XRPUSDT")) {
-        		logger.info(new JSONObject(info));
-    		}
+    		logger.info("{} - {}", info.getSymbol(), DateFormatUtil.format(info.getExpiryDate()));
     	}
     }
     

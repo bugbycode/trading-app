@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.util.CollectionUtils;
 
 import com.bugbycode.binance.module.eoptions.EoptionContracts;
+import com.bugbycode.binance.module.eoptions.EoptionSide;
 import com.bugbycode.config.AppConfig;
 import com.bugbycode.factory.area.AreaFactory;
 import com.bugbycode.factory.area.impl.AreaFactoryImpl;
@@ -383,7 +384,7 @@ public class KlinesServiceTest {
         
         //Klines list_trend_last = PriceUtil.getLastWeekKlines(list_1d);
         
-        EoptionFactory factory = new EoptionFactoryImpl(list, list_15m);
+        EoptionFactory factory = new EoptionFactoryImpl(list, list_15m, EoptionSide.CALL);
         
         if(!(factory.isLong() || factory.isShort())) {
         	return;

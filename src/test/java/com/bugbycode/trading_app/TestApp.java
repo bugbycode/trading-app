@@ -2,6 +2,7 @@ package com.bugbycode.trading_app;
 
 import java.io.InputStream;
 import java.text.ParseException;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
@@ -16,8 +17,8 @@ import com.util.PriceUtil;
 public class TestApp {
 
 	public static void main(String[] args) throws ParseException {
-		
-		System.out.println(Integer.MAX_VALUE);
+		Date next = DateFormatUtil.getDateOfWeek(Calendar.FRIDAY);
+		System.out.println(DateFormatUtil.format_yymmdd(next));
 	}
 
 }
