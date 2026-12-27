@@ -53,6 +53,8 @@ public class SymbolExchangeInfo {
 	private int unit;//合约单位, 单一合约代表的底层资产数量
 	
 	private String strikePrice;//行权价
+	
+	private long expiryDate;//到期时间
 
 	public String getId() {
 		return id;
@@ -220,6 +222,14 @@ public class SymbolExchangeInfo {
 
 	public void setStrikePrice(String strikePrice) {
 		this.strikePrice = strikePrice;
+	}
+
+	public long getExpiryDate() {
+		return expiryDate;
+	}
+
+	public void setExpiryDate(long expiryDate) {
+		this.expiryDate = expiryDate;
 	}
 
 	public int getDecimalNum() {

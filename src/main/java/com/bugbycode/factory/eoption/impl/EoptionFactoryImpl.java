@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.util.CollectionUtils;
 
+import com.bugbycode.binance.module.eoptions.EoptionSide;
 import com.bugbycode.factory.eoption.EoptionFactory;
 import com.bugbycode.module.AutoClosePosition;
 import com.bugbycode.module.DualSidePositionStatus;
@@ -54,7 +55,12 @@ public class EoptionFactoryImpl implements EoptionFactory {
 	
 	private TradeStyle tradeStyle = TradeStyle.CONSERVATIVE;
 	
-	public EoptionFactoryImpl(List<Klines> list, List<Klines> list_15m) {
+	private EoptionSide masterSide = EoptionSide.DEFAULT;
+	
+	public EoptionFactoryImpl(List<Klines> list, List<Klines> list_15m, EoptionSide masterSide) {
+		if(masterSide != null) {
+			this.masterSide = masterSide;
+		}
 		this.init(list, list_15m);
 	}
 	
@@ -216,26 +222,13 @@ public class EoptionFactoryImpl implements EoptionFactory {
 	private PositionSide getPositionSide() {
 		PositionSide ps = PositionSide.DEFAULT;
 		
-		for(int index = list.size() - 1; index > 0; index--) {
-			Klines current = list.get(index);
-			if(verifyShort(current)) {
-				ps = PositionSide.SHORT;
-				break;
-			} else if(verifyLong(current)) {
-				ps = PositionSide.LONG;
-				break;
-			}
+		if(masterSide == EoptionSide.CALL) {
+			ps = PositionSide.LONG;
+		} else if(masterSide == EoptionSide.PUT) {
+			ps = PositionSide.SHORT;
 		}
 		
 		return ps;
-	}
-	
-	private boolean verifyLong(Klines current) {
-		return current.getBbPercentB() <= 0;
-	}
-	
-	private boolean verifyShort(Klines current) {
-		return current.getBbPercentB() >= 1;
 	}
 	
 	private boolean verifyHigh_start(Klines k) {

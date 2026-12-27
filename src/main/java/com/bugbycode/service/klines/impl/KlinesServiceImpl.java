@@ -3,6 +3,7 @@ package com.bugbycode.service.klines.impl;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.net.URLDecoder;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -17,10 +18,13 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.bugbycode.binance.module.commission_rate.CommissionRate;
+import com.bugbycode.binance.module.eoptions.EoptionContracts;
+import com.bugbycode.binance.module.eoptions.EoptionSide;
 import com.bugbycode.binance.module.fundingInfo.FundingInfo;
 import com.bugbycode.binance.module.leverage.LeverageBracketInfo;
 import com.bugbycode.binance.module.order.AlgoOrder;
 import com.bugbycode.binance.module.position.PositionInfo;
+import com.bugbycode.binance.trade.rest.BinanceRestEoptionMarketService;
 import com.bugbycode.binance.trade.rest.BinanceRestTradeService;
 import com.bugbycode.binance.trade.websocket.BinanceWebsocketTradeService;
 import com.bugbycode.config.AppConfig;
@@ -58,6 +62,8 @@ import com.bugbycode.module.binance.AutoTradeType;
 import com.bugbycode.module.binance.BinanceOrderInfo;
 import com.bugbycode.module.binance.CallbackRateEnabled;
 import com.bugbycode.module.binance.DrawTrade;
+import com.bugbycode.module.binance.EoptionIndexPrice;
+import com.bugbycode.module.binance.EoptionOpenInterest;
 import com.bugbycode.module.binance.MarginType;
 import com.bugbycode.module.binance.PriceInfo;
 import com.bugbycode.module.binance.ProfitOrderEnabled;
@@ -138,6 +144,9 @@ public class KlinesServiceImpl implements KlinesService {
 	
 	@Autowired
 	private TradingWebSocketClientEndpoint closePositionWebsocketApi;
+	
+	@Autowired
+	private BinanceRestEoptionMarketService binanceRestEoptionMarketService;
 	
 	@Override
 	public List<Klines> continuousKlines(String pair, long startTime, long endTime,
@@ -1235,15 +1244,22 @@ public class KlinesServiceImpl implements KlinesService {
 		
 		Klines last = PriceUtil.getLastKlines(list_15m);
 		String pair = last.getPair();
+		
+		EoptionContracts eoptionContracts = AppConfig.EOPTION_EXCHANGE_INFO.get(pair);
 		//限制非期权交易对
-		if(AppConfig.EOPTION_EXCHANGE_INFO.get(pair) == null) {
+		if(eoptionContracts == null) {
 			return;
 		}
 		
 		logger.debug("execute {} eoptionMonitor." , pair);
 		
+		Date friDay = DateFormatUtil.getDateOfWeek(Calendar.FRIDAY);
+		List<EoptionOpenInterest> list = binanceRestEoptionMarketService.getEoptionOpenInterest(eoptionContracts.getBaseAsset(), DateFormatUtil.format_yymmdd(friDay));
+		EoptionIndexPrice indexPrice = binanceRestEoptionMarketService.getIndexPrice(eoptionContracts.getUnderlying());
+		EoptionSide masterSide = binanceRestEoptionMarketService.getMasterEoptionSide(indexPrice, list);
+		
 		EoptionFactory[] factories = {
-				new EoptionFactoryImpl(list_1h, list_15m),
+				new EoptionFactoryImpl(list_1h, list_15m, masterSide),
 			};
 		
 		for(EoptionFactory factory : factories) {

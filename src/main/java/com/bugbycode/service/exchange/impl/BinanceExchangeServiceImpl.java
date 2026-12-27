@@ -143,6 +143,8 @@ public class BinanceExchangeServiceImpl implements BinanceExchangeService {
 					String underlying = symbolJson.getString("underlying");
 					int unit = symbolJson.getInt("unit");
 					String strikePrice = symbolJson.getString("strikePrice");
+					long expiryDate = symbolJson.getLong("expiryDate");
+					
 					
 					if(status == ContractStatus.TRADING) {
 						
@@ -154,7 +156,7 @@ public class BinanceExchangeServiceImpl implements BinanceExchangeService {
 						info.setUnderlying(underlying);
 						info.setUnit(unit);
 						info.setStrikePrice(strikePrice);
-						
+						info.setExpiryDate(expiryDate);
 						
 						JSONArray filters = symbolJson.getJSONArray("filters");
 						filters.forEach(filter -> {

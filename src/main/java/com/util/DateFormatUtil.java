@@ -21,6 +21,8 @@ public class DateFormatUtil {
 	
 	private static final ThreadLocal<SimpleDateFormat> sdf_yyyy_mm_dd = ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd"));
 	
+	private static final ThreadLocal<SimpleDateFormat> sdf_yymmdd = ThreadLocal.withInitial(() -> new SimpleDateFormat("yyMMdd"));
+	
 	public static String format(long time) {
 		return format(new Date(time));
 	}
@@ -61,6 +63,10 @@ public class DateFormatUtil {
 		return sdf.get().format(date);
 	}
 	
+	public static String format_yymmdd(Date date) {
+		return sdf_yymmdd.get().format(date);
+	}
+	
 	public static String format_yyyy_mm_dd(Date date) {
 		return sdf_yyyy_mm_dd.get().format(date);
 	}
@@ -92,7 +98,7 @@ public class DateFormatUtil {
 	/**
 	 * 将时间更新到多少天以前或之后
 	 * @param now 当前时间
-	 * @param day 多少分天
+	 * @param day 多少天
 	 * @return
 	 */
 	public static Date getStartTimeBySetDay(Date now,int day) {
@@ -218,5 +224,25 @@ public class DateFormatUtil {
 		Date now = new Date();
 		Date todayStartDate = getTodayStartTime(now);
 		return date.getTime() == todayStartDate.getTime();
+	}
+	
+	/**
+	 * 获取指定星期的时间 如：传入FRIDAY则返回下个星期五日期以及时间，当前为星期五则返回下个星期五
+	 * @param dayOfWeek 指定星期 SUNDAY , MONDAY , TUESDAY , WEDNESDAY , THURSDAY , FRIDAY , and SATURDAY 1 ~ 7
+	 * @return 返回指定日期
+	 */
+	public static Date getDateOfWeek(int dayOfWeek) {
+		
+		Date next = null;
+		Date now = new Date();
+		Calendar calendar = Calendar.getInstance();
+		
+		do {
+			next = getStartTimeBySetDay(now, 1);
+			calendar.setTime(next);
+			now = next;
+		} while(calendar.get(Calendar.DAY_OF_WEEK) != Calendar.FRIDAY);
+		
+		return next;
 	}
 }
