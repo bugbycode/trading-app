@@ -80,8 +80,8 @@ public class KlinesServiceTest {
     @BeforeEach
 	public void befor() {
 		AppConfig.DEBUG = true;
-		System.setProperty("https.proxyHost", "localhost");
-		System.setProperty("https.proxyPort", "50000");
+		System.setProperty("https.proxyHost", "127.0.0.1");
+		System.setProperty("https.proxyPort", "10808");
 		//binanceExchangeService.exchangeInfo();
 		//binanceExchangeService.eOptionsExchangeInfoSymbol();
 	}
@@ -207,9 +207,9 @@ public class KlinesServiceTest {
     @Test
     public void testFenceSitter(){
     	String pair = "ETHUSDT";
-    	List<Klines> list = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_15M, 1500);
+    	List<Klines> list = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_4H, 1500);
     	List<Klines> list_15m = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_15M, 1500);
-    	FenceSitterFactory factory = new FenceSitterFactoryImpl(list, list_15m, TradeTrend.FOLLOW, PositionSide.LONG);
+    	FenceSitterFactory factory = new FenceSitterFactoryImpl(list, list_15m, PositionSide.SHORT);
     	if(!(factory.isLong() || factory.isShort())) {
     		return;
     	}
