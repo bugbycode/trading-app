@@ -181,45 +181,26 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			
 			double openPriceValue = 0;
 
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
+			for(int index = list_15m.size() - 1; index > 0; index--) {
 				
-				if(current.lte(end)) {
-					break;
-				}
+				Klines current = list_15m.get(index);
 				
-				double hitPrice = isLong() ? current.getBodyHighPriceDoubleValue() : current.getBodyLowPriceDoubleValue();
+				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
-			}
-			
-			for(int index = list.size() - 1; index > 0; index--) {
-				Klines current = list.get(index);
 				
-				if(current.lte(end)) {
+				if(current.lte(fibAfterKline)) {
 					break;
 				}
-				
-				if((isLong() && current.verifyPowerful_v2()) || 
-						(isShort() && current.verifyDeclining_v2())) {
-					double hitPrice = current.getClosePriceDoubleValue();
-					if(openPriceValue == 0 || 
-							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
-						openPriceValue = hitPrice;
-					}
-				}
-				
 			}
-			
-			this.tradeStyle = TradeStyle.RADICAL;
 			
 			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
-				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB1);
+				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
 				
 				double stopLossLimit = openCodeValue;
 				
