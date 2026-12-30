@@ -181,18 +181,18 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			
 			double openPriceValue = 0;
 
-			for(int index = list_15m.size() - 1; index > 0; index--) {
+			for(int index = list.size() - 1; index > 0; index--) {
 				
-				Klines current = list_15m.get(index);
+				Klines current = list.get(index);
+				
+				if(current.lte(end)) {
+					break;
+				}
 				
 				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
-				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
 				}
 			}
 			
@@ -200,7 +200,14 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
-				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
+				FibCode takeProfitCode = FibCode.FIB618;
+				FibCode hitCode = this.childFibInfo.getFibCode_v2(openPriceValue);
+				if(hitCode.gte(FibCode.FIB382)) {
+					takeProfitCode = FibCode.FIB1;
+				}
+				
+				
+				double takeProfitCodeValue = this.childFibInfo.getFibValue(takeProfitCode);
 				
 				double stopLossLimit = openCodeValue;
 				
@@ -229,11 +236,11 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyLong(Klines current) {
-		return current.getDea() > 0;
+		return current.getMacd() < 0;
 	}
 	
 	private boolean verifyShort(Klines current) {
-		return current.getDea() < 0;
+		return current.getMacd() > 0;
 	}
 	
 	private boolean verifyHigh_start(Klines k) {
