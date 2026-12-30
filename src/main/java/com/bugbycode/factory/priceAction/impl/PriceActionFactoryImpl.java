@@ -15,7 +15,6 @@ import com.bugbycode.module.MarketSentiment;
 import com.bugbycode.module.QuotationMode;
 import com.bugbycode.module.SortType;
 import com.bugbycode.module.TradeStyle;
-import com.bugbycode.module.TradeTrend;
 import com.bugbycode.module.binance.AutoTrade;
 import com.bugbycode.module.binance.AutoTradeType;
 import com.bugbycode.module.price.OpenPrice;
@@ -55,16 +54,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	
 	private TradeStyle tradeStyle = TradeStyle.CONSERVATIVE;
 	
-	private TradeTrend tradeTrend = TradeTrend.FOLLOW;
-	
 	public PriceActionFactoryImpl(List<Klines> list, List<Klines> list_15m) {
-		this.init(list, list_15m);
-	}
-	
-	public PriceActionFactoryImpl(List<Klines> list, List<Klines> list_15m, TradeTrend tradeTrend) {
-		if(tradeTrend != null) {
-			this.tradeTrend = tradeTrend;
-		}
 		this.init(list, list_15m);
 	}
 	
@@ -223,13 +213,13 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				
 			}
 			
-			tradeStyle = TradeStyle.RADICAL;
+			this.tradeStyle = TradeStyle.RADICAL;
 			
 			if(openPriceValue > 0) {
 
 				this.childFibInfo = new FibInfo(fib0Value, openCodeValue, fibInfo.getDecimalPoint());
 				
-				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB618);
+				double takeProfitCodeValue = this.childFibInfo.getFibValue(FibCode.FIB1);
 				
 				double stopLossLimit = openCodeValue;
 				
@@ -258,19 +248,11 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 	}
 	
 	private boolean verifyLong(Klines current) {
-		if(tradeTrend == TradeTrend.FOLLOW) {
-			return current.getDea() > 0;
-		} else {
-			return current.getDea() < 0;
-		}
+		return current.getDea() > 0;
 	}
 	
 	private boolean verifyShort(Klines current) {
-		if(tradeTrend == TradeTrend.FOLLOW) {
-			return current.getDea() < 0;
-		} else {
-			return current.getDea() > 0;
-		}
+		return current.getDea() < 0;
 	}
 	
 	private boolean verifyHigh_start(Klines k) {
