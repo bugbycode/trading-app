@@ -191,19 +191,39 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 			
 			double openPriceValue = 0;
 
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
 				
-				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
+				if(current.lte(end)) {
+					break;
+				}
+				
+				double hitPrice = isLong() ? current.getBodyHighPriceDoubleValue() : current.getBodyLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
+			}
+			
+			for(int index = list.size() - 1; index > 0; index--) {
+				Klines current = list.get(index);
 				
-				if(current.lte(fibAfterKline)) {
+				if(current.lte(end)) {
 					break;
 				}
+				
+				if((isLong() && current.verifyPowerful_v2()) || 
+						(isShort() && current.verifyDeclining_v2())) {
+					double hitPrice = current.getClosePriceDoubleValue();
+					if(openPriceValue == 0 || 
+							((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+						openPriceValue = hitPrice;
+					}
+				}
+				
 			}
+			
+			tradeStyle = TradeStyle.RADICAL;
 			
 			if(openPriceValue > 0) {
 
