@@ -229,11 +229,11 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 	}
 	
 	private boolean verifyHigh(Klines c) {
-		return c.getBbPercentB() > 0.5;
+		return c.getMacd() > 0;
 	}
 	
 	private boolean verifyLow(Klines c) {
-		return c.getBbPercentB() < 0.5;
+		return c.getMacd() < 0;
 	}
 	
 	private void addPrices(OpenPrice price) {
