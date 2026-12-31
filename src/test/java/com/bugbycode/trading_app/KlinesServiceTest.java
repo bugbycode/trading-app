@@ -206,10 +206,10 @@ public class KlinesServiceTest {
     
     @Test
     public void testFenceSitter(){
-    	String pair = "ETHUSDT";
-    	List<Klines> list = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_4H, 1500);
+    	String pair = "DOTUSDT";
+    	List<Klines> list = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_1H, 1500);
     	List<Klines> list_15m = klinesRepository.findLastKlinesByPair(pair, Inerval.INERVAL_15M, 1500);
-    	FenceSitterFactory factory = new FenceSitterFactoryImpl(list, list_15m, PositionSide.SHORT);
+    	FenceSitterFactory factory = new FenceSitterFactoryImpl(list, list_15m, PositionSide.LONG);
     	if(!(factory.isLong() || factory.isShort())) {
     		return;
     	}
@@ -238,7 +238,7 @@ public class KlinesServiceTest {
         
         Date start = new Date();
         
-        FibInfoFactory factory = new FibInfoFactoryImpl(list, list_15m, PositionSide.SHORT);
+        FibInfoFactory factory = new FibInfoFactoryImpl(list, list_15m, PositionSide.LONG);
         
         Date end = new Date();
         
