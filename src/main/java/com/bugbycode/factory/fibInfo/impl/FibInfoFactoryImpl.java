@@ -82,7 +82,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		this.list.sort(kc);
 		this.list_15m.sort(kc);
 		
-		PriceUtil.calculateAllBBPercentB(list);
+		PriceUtil.calculateMACD(list);
 		
 		this.openPrices = new ArrayList<OpenPrice>();
 		this.fibAfterKlines = new ArrayList<Klines>();
@@ -98,38 +98,38 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			
 			if(ps == PositionSide.SHORT) {//high - low - high - low
 				if(fourth == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_macd(current)) {
 						fourth = current;
 					}
 				} else if(third == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_dea_macd(current)) {
 						third = current;
 					}
 				} else if(second == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_macd(current)) {
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_macd(current)) {
 						first = current;
 						break;
 					}
 				}
 			} else if(ps == PositionSide.LONG) { // low - high - low - high
 				if(fourth == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_macd(current)) {
 						fourth = current;
 					}
 				} else if(third == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_dea_macd(current)) {
 						third = current;
 					}
 				} else if(second == null) {
-					if(verifyLow(current)) {
+					if(verifyLow_macd(current)) {
 						second = current;
 					}
 				} else if(first == null) {
-					if(verifyHigh(current)) {
+					if(verifyHigh_macd(current)) {
 						first = current;
 						break;
 					}
@@ -176,16 +176,7 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		if(fibAfterKline != null) {
 			this.fibAfterKlines = PriceUtil.subList(fibAfterKline, this.list_15m);
 		}
-		/*
-		for(int index = list.size() - 1; index > 0; index--) {
-			Klines current = list.get(index);
-			
-			if(current.lt(fourth) && ((isLong() && current.getMacd() > 0) || (isShort() && current.getMacd() < 0))) {
-				fibAfterKline = PriceUtil.getAfterKlines(current, this.list_15m);
-				break;
-			}
-		}
-		*/
+		
 		if(!CollectionUtils.isEmpty(fibAfterKlines)) {
 			
 			MarketSentiment ms = new MarketSentiment(fibAfterKlines);
@@ -196,17 +187,18 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 			
 			double openPriceValue = 0;
 			
-			for(int index = list_15m.size() - 1; index > 0; index--) {
-				Klines current = list_15m.get(index);
+			for(int index = list.size() - 1; index > 0; index--) {
+				
+				Klines current = list.get(index);
+				
+				if(current.lte(end)) {
+					break;
+				}
 				
 				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
 						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
-				}
-				
-				if(current.lte(fibAfterKline)) {
-					break;
 				}
 			}
 			
@@ -228,13 +220,22 @@ public class FibInfoFactoryImpl implements FibInfoFactory {
 		
 	}
 	
-	private boolean verifyHigh(Klines c) {
+	private boolean verifyHigh_macd(Klines c) {
 		return c.getMacd() > 0;
 	}
 	
-	private boolean verifyLow(Klines c) {
+	private boolean verifyLow_macd(Klines c) {
 		return c.getMacd() < 0;
 	}
+	
+	private boolean verifyHigh_dea_macd(Klines c) {
+		return c.getDea() > 0 && c.getMacd() > 0;
+	}
+	
+	private boolean verifyLow_dea_macd(Klines c) {
+		return c.getDea() < 0 && c.getMacd() < 0;
+	}
+	
 	
 	private void addPrices(OpenPrice price) {
 		if(!PriceUtil.contains(openPrices, price) && price.getCode().gte(FibCode.FIB236)) {
