@@ -188,9 +188,9 @@ public class FenceSitterFactoryImpl implements FenceSitterFactory{
 					break;
 				}
 				
-				double hitPrice = isLong() ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
+				double hitPrice = mode == QuotationMode.LONG ? current.getHighPriceDoubleValue() : current.getLowPriceDoubleValue();
 				if(openPriceValue == 0 || 
-						((isLong() && hitPrice < openPriceValue) || (isShort() && hitPrice > openPriceValue))) {
+						((mode == QuotationMode.LONG && hitPrice < openPriceValue) || (mode == QuotationMode.SHORT && hitPrice > openPriceValue))) {
 					openPriceValue = hitPrice;
 				}
 			}
