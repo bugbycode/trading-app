@@ -203,7 +203,7 @@ public class PriceActionFactoryImpl implements PriceActionFactory{
 				FibCode takeProfitCode = FibCode.FIB618;
 				FibCode hitCode = this.childFibInfo.getFibCode_v2(openPriceValue);
 				if(hitCode.gte(FibCode.FIB382)) {
-					takeProfitCode = FibCode.FIB1;
+					takeProfitCode = FibCode.FIB786;
 				}
 				
 				
